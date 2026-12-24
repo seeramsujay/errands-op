@@ -1,24 +1,35 @@
-# Product Specification: Overpowered Errand Engine
+# The idea
 
-## Core Philosophy: Human-in-the-Loop Optimization
-The Overpowered Errand Engine is an open-source, spatial shopping and errand assistant designed to handle the heavy math of multi-stop routing without taking control away from the user. 
+A shopping list that plans the trip.
 
-Unlike rigid automation systems, this app treats algorithmic suggestions as **non-destructive visual overlays**. The user maintains 100% manual control over list items, store selections, and visit sequences at all times. The app makes life easier—it does not dictate it.
+You keep one list, at home in Home Assistant or on your phone. When you head out,
+the app works out which stores to visit and in what order, considering:
 
----
+- what each store sells;
+- when each store is open;
+- which stores you usually buy things at;
+- keeping cold things until last.
 
-## Key Features & User Experience
+Once you're inside a store, it sorts your list in the order you usually walk the
+aisles there.
 
-### 1. Unified & Accessible Shopping List
-* **Direct Primary Control**: View, edit, add, and manually drag-and-drop items into any order. The primary list view never hides items or locks sequence states.
-* **Home Assistant Sync**: Real-time bidirectional sync with Home Assistant `todo` entities. Edits made at home or via voice assistant instantly update on-device.
+## Principles
 
-### 2. Spatial Errand Planning & Route Engine
-* **"I'm Going Out" Trigger**: Open the app, tap "Going Out," and the engine evaluates candidate stores and errand stops (e.g., getting passport signed, visiting RTO, buying brake wire).
-* **Multi-Store & Fixed Stop Optimization**: Distinguishes between fixed-location time-sensitive stops (like administrative offices) and flexible item buys across multiple candidate markets (e.g., DMart vs. Star Bazaar).
-* **Dynamic Time & Delay Factor**: Considers travel time, traffic, opening hours, and estimated in-store wait times.
-* **Perishable Item Handling**: Logic flags items like ice cream or cold fresh goods. These stay visible on your main list but are dimmed/greyed out with thermal tags, reserving them for the final leg of your itinerary so they don’t melt while you run administrative errands.
+- **You stay in charge.** The app suggests; it never reorders, hides or deletes
+  your list on its own. Route stops appear as small "Stop 2" badges, and your
+  own order stays as you left it. Pinned items keep their place in the route.
+- **Offline first.** Everything works without a connection. Home Assistant sync
+  catches up when it can.
+- **Your data stays yours.** No account, no analytics, no server of ours. A
+  backup is a plain JSON file.
 
-### 3. Store Preference & In-Store Layout Learning
-* **Preference Tracking**: When an item is checked off within a store’s geofence, a counter increments for that item-store pair. Over time, the route solver automatically prefers your favorite stores for specific goods.
-* **In-Store Aisle Order Sorting**: The app records the check-off order and time deltas ($\Delta T$) between items during a shop. It builds a directed walk-graph of the store layout. On your next visit to that shop, items on your active list automatically sort in the exact sequence you historically walk the store.
+## How the learning works, in short
+
+- **Store preference.** Every time you tick something off inside a store, that
+  store gets a point for that kind of item. Over time, the route favours where you
+  actually buy things.
+- **Aisle order.** The order and timing of your ticks inside a store shows how its
+  aisles are laid out. Ticks a few seconds apart say more than ticks 20 minutes
+  apart. Over a few visits this settles into a walk order for that store.
+
+The details, including the numbers, are in [ARCHITECTURE.md](ARCHITECTURE.md).

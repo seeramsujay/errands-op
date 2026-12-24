@@ -1,141 +1,128 @@
 <p align="center">
-  <img src="assets/logo.svg" alt="errands-op Logo" width="120" height="120" />
+  <img src="assets/logo.svg" alt="" width="96" height="96" />
 </p>
 
-<h1 align="center">errands-op</h1>
+<h1 align="center">Errands</h1>
 
 <p align="center">
-  <em>Flutter errand optimizer with Home Assistant sync and VRP solver</em>
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/Status-Maintained-success?style=flat-square" alt="Status" />
-  <img src="https://img.shields.io/badge/License-Protected-blue?style=flat-square" alt="License" />
-</p>
-
----
-
-<p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="errands-op - The Overpowered Errand Engine">
+  A shopping list for Android that plans the trip: which stores, in what order, and where things are once you're inside.
 </p>
 
 <p align="center">
-  <a href="https://flutter.dev"><img src="https://img.shields.io/badge/Flutter-3.47.5-02569B?logo=flutter" alt="Flutter"></a>
-  <a href="https://dart.dev"><img src="https://img.shields.io/badge/Dart-3.13.4-0175C2?logo=dart" alt="Dart"></a>
-  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
-  <a href="https://github.com/seeramsujay/errands-op"><img src="https://img.shields.io/badge/tests-64%20passing-brightgreen.svg" alt="Tests"></a>
-  <a href="https://www.home-assistant.io"><img src="https://img.shields.io/badge/Home%20Assistant-WebSocket%20Sync-41BDF5?logo=home-assistant" alt="Home Assistant"></a>
+  <a href="https://github.com/seeramsujay/errands-op/actions/workflows/android.yml"><img src="https://github.com/seeramsujay/errands-op/actions/workflows/android.yml/badge.svg" alt="CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT licence" /></a>
+  <a href="https://github.com/seeramsujay/errands-op/releases/latest"><img src="https://img.shields.io/github/v/release/seeramsujay/errands-op" alt="Latest release" /></a>
 </p>
 
 <p align="center">
-  <b>errands-op</b> is an offline-first, algorithmic errand routing engine. It bridges Home Assistant to-do lists, solves multi-stop Vehicle Routing Problems with Time Windows (VRPTW), prevents false GPS triggers with dual-ring hysteresis geofencing, and learns in-store aisle walk-orders through Feedback Arc Set cycle elimination and topological sorting.
+  <img src="docs/screenshots/errands.webp" width="200" alt="The errands list with route stop badges" />
+  <img src="docs/screenshots/route.webp" width="200" alt="A planned route with arrival times" />
+  <img src="docs/screenshots/map.webp" width="200" alt="Map with stores and the route" />
+  <img src="docs/screenshots/map-dark.webp" width="200" alt="The map in dark mode" />
 </p>
 
----
+## What it does
 
-## ⚡ Why errands-op?
+- **One list, synced with Home Assistant if you want.** It uses any Home Assistant
+  to-do list (`todo.shopping_list` by default), both ways. It works fully offline;
+  edits catch up when the connection is back.
+- **"I'm going out" plans the trip.** It picks which of your stores to visit and in
+  what order. It works around opening hours, prefers the stores you usually buy
+  each thing at, and leaves cold and frozen items for last.
+- **A real map.** Your stores, their arrival areas, home, you, and the planned
+  route, on OpenStreetMap.
+- **Knows when you've arrived.** With live GPS on, staying near a store for a couple
+  of minutes switches to the in-store view.
+- **Learns each store's layout.** The order you tick things off becomes that
+  store's aisle order, so your list is sorted the way you walk next time.
+- **You stay in charge.** Route suggestions show as small "Stop 2" badges; your own
+  order, pins and items are never changed for you.
 
-Most errand organizers either force-sort your personal list into an unfamiliar sequence or ignore the practical realities of shopping—such as frozen groceries melting while you visit the hardware store, or GPS bouncing while driving by a plaza.
+Material 3 with wallpaper colours, light/dark/pure-black themes, no account, no
+analytics, and no Google Play Services needed.
 
-<p align="center">
-  <img src="./assets/readme/comparison.svg" width="100%" alt="Traditional Errand Apps vs errands-op">
-</p>
+## Install
 
----
+Download the APK for your phone from the
+[latest release](https://github.com/seeramsujay/errands-op/releases/latest):
 
-## 🏗️ System Architecture
+- `arm64-v8a` for almost any phone from the last several years;
+- `armeabi-v7a` for older 32-bit phones;
+- `universal` if unsure (bigger).
 
-`errands-op` executes a closed-loop four-stage mathematical pipeline:
+Android 8.0 or newer.
 
-<p align="center">
-  <img src="./assets/readme/architecture.svg" width="100%" alt="errands-op Closed-Loop Mathematical Engine Pipeline">
-</p>
+> **Coming from an older version?** Version 2.1 has a new app id
+> (`io.github.seeramsujay.errands`), so it installs next to 1.x (Flutter,
+> `com.oplist.op_list`) and 2.0.0 (`com.oplist.errands`) instead of replacing
+> them, and doesn't see their data. If your list lives in Home Assistant, just
+> connect again and it syncs back. Stores and learned layouts from those versions
+> can't be carried over. From 2.1 on, Settings → Your data → Back up saves
+> everything to a file you can restore on any install.
 
-### 1. Home Assistant Sync & Hybrid Logical Clocks
-- Bi-directional sync with any Home Assistant to-do entity over `/api/websocket` (`todo/item/subscribe` snapshots + `todo.add_item` / `update_item` / `remove_item`), matched by HA's item `uid`. Remote adds, renames, completions and deletions flow in; items from voice assistants get a category and perishable flag guessed from their text.
-- Offline-first mutation queue ordered by **Hybrid Logical Clocks (HLC)**, compacted per item/field, with **Last-Write-Wins (LWW)**: unsent local edits win over incoming snapshots. Order, pins, categories and perishable flags stay local.
-- Exponential backoff with random jitter and a 30 s heartbeat; a rejected token stops retrying and is shown in Settings.
+## Getting started
 
-### 2. Hybrid VRPTW Multi-Stop Sequence Solver
-- **Exact label-setting DP**: Store choice and visit order are solved *jointly* by a dynamic program over (tasks covered, last store) with Pareto pruning on (time, cost), run on a background isolate. Lists with more than 12 distinct tasks fall back to a greedy cost-per-task heuristic.
-- **Disjunctive Candidate Matching**: Each item can be served by any store stocking its category; one stop can serve several categories. Strongly learned favourite stores filter out the rest, weaker preferences act as a soft cost.
-- **Time Windows**: Arrives early → waits for opening ($\beta$ wait penalty); service must finish before closing. Overnight hours (e.g. 18:00–02:00) are supported.
-- **Thermal Decay Penalty**: $\gamma = 0.5$ per perishable item per second carried until you're home, so cold items are bought late — even if it means buying them at a different store than the rest.
-- **Human Hard Sequence Locks**: A pinned (📌) item is never served after anything listed below it ($t_A + s_A + C_{AB} \le t_B$).
-- **Constraint Relaxation Cascade**: If no route meets every closing time (e.g. because of pins), windows become soft penalties, the pinned order is kept, and each late stop gets an explicit warning.
-- **Distance Matrix**: Optional OSRM-compatible routing server with geohash-6 caching (7-day TTL); otherwise Haversine × road tortuosity ($\tau = 1.28$) at ~40 km/h. The route includes the trip home.
+1. **Add your stores** (Stores → Add store): tap the map where each store is, then
+   set its opening hours and what it sells. Or tap **Try sample data** to explore
+   with a few demo stores in Bangalore.
+2. **Set home** (Settings → Location → Home), or switch on **Live GPS**.
+3. Add errands, then tap **I'm going out**.
+4. Optional: connect **Home Assistant** in Settings with your server address and a
+   long-lived access token (Home Assistant → Profile → Security).
 
-### 3. Dual-Ring Hysteresis Geofencing State Machine
-- **2D Kalman GPS Filter**: Discards noisy fixes with horizontal accuracy $\sigma > 30\text{m}$.
-- **Inner Arrival Ring** (each store's own radius, 40 m by default): requires a continuous $120\text{s}$ dwell before transitioning to `INSIDE_STORE` mode.
-- **Outer Exit Ring** (2 × the arrival radius): an exit grace buffer of $180\text{s}$ prevents premature session termination when walking through store dead zones. Distances are always measured to the store you are in, so a neighbouring shop can't hold or end your visit.
-- Live GPS via `geolocator` (Android/iOS/macOS); visits left open by an app restart are resumed or closed.
+### About Home Assistant over http
 
-### 4. Learned In-Store Layout Walk-Order (DAG)
-- Observes real timestamped item check-offs inside stores ($\tau_1 < \tau_2 < \dots < \tau_m$).
-- Computes exponential decay precedence weights: $w(\Delta \tau) = \exp(-(\tau_B - \tau_A)/\sigma)$ and **accumulates** them as evidence per store (both directions are kept).
-- **Net DAG + Feedback Arc Set (FAS)**: Opposite directions cancel out; remaining cycles are broken by cutting the edge with the least evidence.
-- **Kahn's Topological Sort**: Produces the empirical walk order; categories the store hasn't learned yet keep your own list order.
+Plain `http://` is only allowed to addresses on your own network, such as:
 
----
+- `homeassistant.local`, `*.lan`, `*.home.arpa`;
+- private IPs like `192.168.x.x` and `10.x.x.x`;
+- Tailscale `100.64.0.0/10` addresses.
 
-## 📱 Application Screens
+Anything reachable over the internet must use `https://`, so your token is never
+sent unencrypted. The token is stored encrypted with a key kept in the phone's
+Android Keystore.
 
-| Screen | Responsibility |
-| :--- | :--- |
-| **Main Errand List** | Reorderable list preserving manual sequence (also while filtered), tap-to-edit, non-destructive overlay badges (`Stop #1`, `Stop #2`), filter chips, and "I'm Going Out" solver CTA. |
-| **Route Itinerary** | Step-by-step timeline with arrival estimates, closing hour conflict alerts, and travel distances. |
-| **Radar Map** | Interactive radar canvas rendering GPS fix, store nodes, route polylines, and dual geofence rings ($40\text{m} / 80\text{m}$). |
-| **In-Store Shopping Mode** | Auto-triggered upon geofence dwell. Groups items by store aisle and sorts them via the learned DAG toposort. |
-| **Stores & DAG** | Add, edit and delete stores (location, hours, time spent, categories, arrival radius) and inspect each store's learned walk graph. |
-| **Settings & Simulator** | Home Assistant connection, live GPS, home location, optional routing server, and a sandbox to simulate GPS fixes, store visits and remote HA items. |
+## How it works
 
----
+The route planner looks at every combination of stores and orders for up to 12
+groups of items, and uses a fast heuristic beyond that. It accounts for:
 
-## 🚀 Quick Start
+- travel time;
+- waiting for a store to open;
+- how long cold items are carried;
+- how much you like each store.
 
-### Prerequisites
-- [Flutter SDK](https://flutter.dev) 3.47+ (Dart 3.13+)
-- Android: Android SDK (API 36) — `flutter doctor` lists anything missing
-- Linux desktop: `sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libsqlite3-dev`
-- The web target is not supported (local data lives in SQLite).
+Travel times are estimated from straight-line distance unless you point it at an
+[OSRM](https://project-osrm.org/) server (Settings → Routing → Road travel times).
 
-### Setup & Run
-```bash
-git clone https://github.com/seeramsujay/errands-op.git
-cd errands-op
-flutter pub get
-flutter test               # 64 tests
-flutter run                # connected phone or desktop
-flutter build apk --release
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the details: data model, sync,
+the solver, geofencing and layout learning. [docs/ROADMAP.md](docs/ROADMAP.md) lists
+what might come next.
+
+## Building
+
+Needs JDK 17 or newer and the Android SDK (platform 36).
+
+```sh
+./gradlew testDebugUnitTest      # unit tests
+./gradlew lintDebug              # lint
+./gradlew installDebug           # build and install on a connected device
 ```
 
-### First-time setup in the app
-1. **Stores & DAG → Add Store** for the shops and offices you use (the five Bangalore stores are sample data).
-2. **Settings → Location**: set your home (route start/end) and turn on **Live GPS**.
-3. **Settings → Home Assistant** (optional): paste your HA URL (e.g. `http://homeassistant.local:8123`), a long-lived access token (HA → Profile → Security) and the to-do entity (default `todo.shopping_list`). Items you added before connecting are pushed on first connect.
-4. Optional: an OSRM server URL for real road travel times.
+Debug builds install as "Errands (debug)" next to the release app. To sign
+release builds, put a `key.properties` (`storeFile`, `storePassword`, `keyAlias`,
+`keyPassword`) in the project root. It's git-ignored. Without one, release builds
+fall back to the debug key.
 
----
+## Credits
 
-## 🧪 Test Suite
+- Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright),
+  tiles by [OpenFreeMap](https://openfreemap.org), rendered with
+  [MapLibre](https://maplibre.org).
+- [Outfit](https://github.com/Outfitio/Outfit-Fonts) typeface, SIL Open Font
+  License 1.1.
+- Drag-to-reorder by [Calvin-LL/Reorderable](https://github.com/Calvin-LL/Reorderable).
 
-```bash
-flutter test
-# 00:06 +64: All tests passed!
-# - vrp_solver_test        joint store choice, thermal deferral, waiting for opening, closing-time ordering,
-#                          pins & relaxation cascade, overnight hours, heuristic fallback, <1.5 s for 12 tasks
-# - layout_learning_test   Kahn's sort, FAS, evidence accumulation, end-to-end visit learning
-# - geofence_engine_test   Kalman gating, dwell/grace timing, neighbouring stores, per-store radius, restart recovery
-# - sync_engine_test       real WebSocket against a fake Home Assistant: auth, snapshots, uid adoption,
-#                          remote deletes, offline queue compaction, bad token, reconnect
-# - app_state_test         filtered reorder, editing, overlays, persisted routes, store CRUD, reset
-# - database_test          v1 → v2 migration, seeding, retry parking, category classifier
-# - widget_test / app_smoke_test   item tile, full app boot + every tab at phone width
-```
+## License
 
----
-
-## 📄 License
-
-Distributed under the MIT License. See [LICENSE](LICENSE) for more details.
+[MIT](LICENSE)

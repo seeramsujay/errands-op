@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Home Assistant usually runs on the LAN over plain http (homeassistant.local:8123,
+  192.168.x.x:8123). Android's config can match host names but not IP ranges, so
+  cleartext can't be limited to private addresses here. Instead the app enforces
+  it itself before connecting: io.github.seeramsujay.errands.core.UrlPolicy only
+  allows http/ws to localhost, *.local / *.lan / *.home.arpa / *.internal,
+  single-label names and private IP ranges. Everything else must use https/wss.
+-->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
